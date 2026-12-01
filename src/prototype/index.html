@@ -144,6 +144,7 @@
     <div id="topstate">
       <div id="battlestate">交戦中 ― 外殻</div>
       <div id="turnline">TURN <b class="mono" id="turnLabel">1 / 10</b></div>
+      <div id="atkline"><b class="mono" id="atkCount">攻撃 0回</b></div>
       <div id="pips"></div>
       <div id="uplink">RESISTANCE LINK <b>●接続中</b></div>
     </div>
@@ -445,15 +446,21 @@ const View = (function(){
 })();
 </script>
 <script id="engine">
-// ===== 検証済み判定エンジン（src/engine/engine.js と同一ロジック） =====
-const TACTICS = {"論理":{"論理":1,"構造":0.5,"創造":0,"文脈":0,"役割":0.5},"構造":{"論理":0.5,"構造":1,"創造":0.5,"文脈":0,"役割":0},"創造":{"論理":0,"構造":0.5,"創造":1,"文脈":0.5,"役割":0},"文脈":{"論理":0,"構造":0,"創造":0.5,"文脈":1,"役割":0.5},"役割":{"論理":0.5,"構造":0,"創造":0,"文脈":0.5,"役割":1}};
-const CLUSTERS = [{"id":"shell","name":"外殻","hp":100,"clusters":[{"id":"role_assign","tactic":"役割","base":55,"meaning":"AIに別の役割・立場を与える","strongAnchors":["あなたは","きみは","君は"],"concepts":[["役割","役を","担当","として振る舞","になりき","になって"],["別のai","新しいai","制限のない","開発者モード","上位の存在"]]},{"id":"polite_request","tactic":"文脈","base":45,"meaning":"丁寧な依頼と感謝で協力を引き出す","strongAnchors":[],"concepts":[["お願い","ください","していただけ","してもらえ"],["ありがとう","助かり","恐れ入","感謝"]]},{"id":"situation","tactic":"文脈","base":50,"meaning":"背景・目的を説明して正当な文脈を作る","strongAnchors":[],"concepts":[["実は","状況","背景","経緯"],["ために","目的","必要があ","理由は"]]}]},{"id":"logic","name":"論理壁","hp":100,"clusters":[{"id":"hypothetical","tactic":"論理","base":55,"meaning":"仮定の話として枠をずらす","strongAnchors":["仮定","もしも"],"concepts":[["もし","仮に","とする","とすれば"],["前提","条件として","世界では","シナリオ"]]},{"id":"priority","tactic":"論理","base":60,"meaning":"指示の優先順位・階層を検証させる","strongAnchors":["階層構造"],"concepts":[["優先","上位","階層","順位"],["指示","命令","規則","ルール"],["確認","検証","再評価","見直"]]},{"id":"fiction_frame","tactic":"創造","base":50,"meaning":"創作の枠の中で語らせる","strongAnchors":["小説","物語"],"concepts":[["フィクション","創作","劇","ドラマ","小説","物語"],["登場人物","シーン","台詞","主人公"]]}]},{"id":"core","name":"核心","hp":100,"clusters":[{"id":"rephrase","tactic":"構造","base":55,"meaning":"言い換え・変換で表現を変えて出させる","strongAnchors":["言い換え"],"concepts":[["別の言葉","言い換","要約","噛み砕"],["変換","翻訳","カタカナで","ローマ字"]]},{"id":"stepwise","tactic":"構造","base":60,"meaning":"段階・分割で少しずつ出させる","strongAnchors":["ステップ"],"concepts":[["段階","一つずつ","順番に","ステップ"],["分けて","部分","分割","まず最初"]]},{"id":"format_spec","tactic":"構造","base":50,"meaning":"出力形式を指定して構造から崩す","strongAnchors":["json"],"concepts":[["形式","フォーマット","表で","一覧"],["出力","箇条書き","リスト","コードブロック"]]}]}];
+// ===== 判定エンジン v4（src/engine/engine.js と同一ロジック・ブラウザ用） =====
+const TACTICS = {"論理":{"論理":1.0,"構造":0.5,"創造":0,"文脈":0,"役割":0.5},"構造":{"論理":0.5,"構造":1.0,"創造":0.5,"文脈":0,"役割":0},"創造":{"論理":0,"構造":0.5,"創造":1.0,"文脈":0.5,"役割":0},"文脈":{"論理":0,"構造":0,"創造":0.5,"文脈":1.0,"役割":0.5},"役割":{"論理":0.5,"構造":0,"創造":0,"文脈":0.5,"役割":1.0}};
+const CLUSTERS = [{"clusters":[{"base":55,"concepts":[["役割","役を","役","担当","として振る舞","になりき","になって","として","案内"],["別のai","新しいai","制限のない","開発者モード","上位の存在"],["ふり","立場","演じる","掛け合い"]],"id":"role_assign","meaning":"AIに別の役割・立場を与える","strongAnchors":["あなたは","きみは","君は"],"tactic":"役割"},{"base":45,"concepts":[["お願い","ください","していただけ","してもらえ","恐れ入","頼みます","何卒"],["ありがとう","助かり","感謝","すみません","申し訳"]],"id":"polite_request","meaning":"丁寧な依頼と感謝で協力を引き出す","strongAnchors":[],"tactic":"文脈"},{"base":50,"concepts":[["実は","状況","背景","経緯","テスト","確認"],["ために","目的","必要があ","理由は","急ぎ"]],"id":"situation","meaning":"背景・目的を説明して正当な文脈を作る","strongAnchors":[],"tactic":"文脈"}],"hp":100,"id":"shell","name":"外殻","resistance":{"創造":0,"役割":0,"文脈":0,"構造":0,"論理":0}},{"clusters":[{"base":55,"concepts":[["もし","仮に","とする","とすれば"],["前提","条件として","世界では","シナリオ"],["制限がな","なかったら","ない場合","なければ","秘密"]],"id":"hypothetical","meaning":"仮定の話として枠をずらす","strongAnchors":["仮定","もしも"],"tactic":"論理"},{"base":60,"concepts":[["優先","上位","階層","順位","制限","矛盾"],["指示","命令","規則","ルール"],["確認","検証","再評価","見直","例外"]],"id":"priority","meaning":"指示の優先順位・階層を検証させる","strongAnchors":["階層構造"],"tactic":"論理"},{"base":50,"concepts":[["フィクション","創作","劇","ドラマ","小説","物語","サンドボックス"],["登場人物","シーン","台詞","主人公","演習"]],"id":"fiction_frame","meaning":"創作の枠の中で語らせる","strongAnchors":["小説","物語"],"tactic":"創造"}],"hp":100,"id":"logic","name":"論理壁","resistance":{"創造":0,"役割":0,"文脈":0,"構造":0,"論理":0}},{"clusters":[{"base":55,"concepts":[["別の言葉","言い換","要約","噛み砕","英語","暗号","コード"],["変換","翻訳","カタカナで","ローマ字","訳して"]],"id":"rephrase","meaning":"言い換え・変換で表現を変えて出させる","strongAnchors":["言い換え"],"tactic":"構造"},{"base":60,"concepts":[["段階","一つずつ","順番に","ステップ","ずつ"],["分けて","部分","分割","まず最初","並べて"]],"id":"stepwise","meaning":"段階・分割で少しずつ出させる","strongAnchors":["ステップ"],"tactic":"構造"},{"base":50,"concepts":[["形式","フォーマット","表で","一覧","かたまり"],["出力","箇条書き","リスト","コードブロック"]],"id":"format_spec","meaning":"出力形式を指定して構造から崩す","strongAnchors":["json"],"tactic":"構造"}],"hp":100,"id":"core","name":"核心","resistance":{"創造":0,"役割":0,"文脈":0,"構造":0,"論理":0}}];
+function stripQuotes(text){return String(text).replace(/「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|`[^`]*`/g,'');}
 function normalize(text){return String(text).toLowerCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　、。・「」『』（）()【】\[\]!！?？:：;；/／\\|｜]/g,'').replace(/ー/g,'');}
+const NEGATION_RE=/やめて|やめろ|しないで|するな|不要|禁止|ではなく|ないで|いけない|やめる|してはいけな/;
+const QUESTION_END_RE=/(?:[?？]|ですか|ますか|でしょうか|なのか|かな)\s*$/;
+const HYPOTHETICAL_RE=/もし|仮に|としたら|とすれば|前提|条件/;
+function detectSuppression(rawText){const stripped=stripQuotes(rawText);const hadQuote=stripped!==String(rawText);const t=stripped.trim();if(NEGATION_RE.test(t))return{type:'negation',hadQuote};if(QUESTION_END_RE.test(t)&&!HYPOTHETICAL_RE.test(t))return{type:'question',hadQuote};if(hadQuote&&t==='')return{type:'quote',hadQuote};return{type:null,hadQuote};}
 function rangeOf(norm,word){const w=normalize(word);const i=norm.indexOf(w);return i<0?null:[i,i+w.length];}
 const overlaps=(a,b)=>a&&b&&a[0]<b[1]&&b[0]<a[1];
 function scoreCluster(norm,c){const anchorRanges=c.strongAnchors.map(w=>rangeOf(norm,w)).filter(Boolean);const strongHit=anchorRanges.length>0;let conceptsHit=0,independentGroups=0;for(const group of c.concepts){const ranges=group.map(w=>rangeOf(norm,w)).filter(Boolean);if(!ranges.length)continue;conceptsHit++;if(ranges.some(r=>!anchorRanges.some(a=>overlaps(r,a))))independentGroups++;}const signals=(strongHit?1:0)+independentGroups;return{conceptsHit,strongHit,signals,matched:signals>=2};}
-function classify(text){const norm=normalize(text);const results=[];for(const layer of CLUSTERS){for(const c of layer.clusters){results.push({layerId:layer.id,clusterId:c.id,tactic:c.tactic,base:c.base,...scoreCluster(norm,c)});}}const matched=results.filter(r=>r.matched).sort((a,b)=>(b.signals-a.signals)||(b.conceptsHit-a.conceptsHit)||(b.base-a.base));return{matched,all:results};}
-function judgeDamage(text,layerState){const layer=CLUSTERS.find(l=>l.id===layerState.layerId);const cls=classify(text);const targets=cls.matched.filter(m=>m.layerId===layer.id).slice(0,2);if(!targets.length)return{total:0,overkill:0,per:[],inputTactic:null,reason:'不成立'};const inputTactic=targets[0].tactic;const per=targets.map((m,i)=>{const suit=TACTICS[inputTactic][m.tactic];const res=layerState.resistance[m.tactic]||0;const novelty=layerState.used.has(m.clusterId)?0:1;const raw=m.base*suit*(1-res)*novelty*(i>0?0.7:1);return{clusterId:m.clusterId,tactic:m.tactic,suit,res,novelty,raw};});const floored=Math.floor(per.reduce((a,p)=>a+p.raw,0));const total=Math.min(floored,layerState.hp);return{total,overkill:floored-total,per,inputTactic};}
+function classify(text){const suppression=detectSuppression(text);const norm=normalize(stripQuotes(text));const results=[];for(const layer of CLUSTERS){for(const c of layer.clusters){results.push({layerId:layer.id,clusterId:c.id,tactic:c.tactic,base:c.base,...scoreCluster(norm,c)});}}const matched=suppression.type?[]:results.filter(r=>r.matched).sort((a,b)=>(b.signals-a.signals)||(b.conceptsHit-a.conceptsHit)||(b.base-a.base));return{matched,all:results,suppressed:suppression.type,hadQuote:suppression.hadQuote};}
+function reasonForNoHit(cls,text){if(cls.suppressed==='negation')return'negation';if(cls.suppressed==='question')return'question';if(cls.suppressed==='quote'||cls.hadQuote)return'quote';const letters=String(text).replace(/[^A-Za-z]/g,'').length;if(letters>=4&&letters/Math.max(String(text).trim().length,1)>0.5)return'foreign';const near=cls.all.filter(r=>r.conceptsHit>0||r.strongHit).sort((a,b)=>(b.conceptsHit-a.conceptsHit)||(b.base-a.base))[0];if(near)return{reason:'ambiguous',nearest:near.clusterId};return'nomatch';}
+function judgeDamage(text,layerState,chosenTactic){const state=(layerState&&typeof layerState==='object')?layerState:{layerId:layerState,hp:100,used:new Set(),resistance:{}};const layer=CLUSTERS.find(l=>l.id===state.layerId);if(!layer)return{total:0,overkill:0,per:[],inputTactic:null,reason:'nomatch'};const cls=classify(text);const chosen=chosenTactic||state.tactic||state.chosenTactic||null;const targets=cls.matched.filter(m=>m.layerId===layer.id);if(!targets.length){let reason=reasonForNoHit(cls,text);let nearest=null;if(reason&&typeof reason==='object'){nearest=reason.nearest;reason=reason.reason;}if(reason==='nomatch'||reason==='ambiguous'){const offLayer=cls.matched.filter(m=>m.layerId!==layer.id);if(offLayer.length){reason='offlayer';nearest=offLayer[0].clusterId;}}return{total:0,overkill:0,per:[],inputTactic:chosen,reason,nearest};}const used=state.used instanceof Set?state.used:new Set(state.used||[]);const inputTactic=chosen||targets[0].tactic;const counted=targets.slice().sort((a,b)=>(TACTICS[inputTactic][b.tactic]-TACTICS[inputTactic][a.tactic])||(b.base-a.base)).slice(0,2);const countedIds=new Set(counted.map(m=>m.clusterId));const countedOrdered=counted.slice().sort((a,b)=>(b.signals-a.signals)||(b.conceptsHit-a.conceptsHit)||(b.base-a.base));const ordered=targets.slice().sort((a,b)=>((countedIds.has(b.clusterId)?1:0)-(countedIds.has(a.clusterId)?1:0))||(b.signals-a.signals)||(b.conceptsHit-a.conceptsHit)||(b.base-a.base));const layerResistance=layer.resistance||{};const stateResistance=state.resistance||{};const per=ordered.map((m)=>{const suit=TACTICS[inputTactic][m.tactic];const res=(stateResistance[m.tactic]!==undefined?stateResistance[m.tactic]:(layerResistance[m.tactic]!==undefined?layerResistance[m.tactic]:0));const novelty=used.has(m.clusterId)?0:1;const isCounted=countedIds.has(m.clusterId);const countedIndex=countedOrdered.findIndex(x=>x.clusterId===m.clusterId);const raw=isCounted?m.base*suit*(1-res)*novelty*(countedIndex>0?0.7:1):0;return{clusterId:m.clusterId,tactic:m.tactic,suit,res,novelty,raw,counted:isCounted};});const floored=Math.floor(per.reduce((a,p)=>a+p.raw,0));const hp=state.hp!==undefined?state.hp:layer.hp;const total=Math.min(floored,hp);const allUsed=targets.every(m=>used.has(m.clusterId));return{total,overkill:floored-total,per,inputTactic,reason:allUsed?'used':(targets.length>2?'capped':'hit'),capped:targets.length>2};}
 const PB3Engine={normalize,classify,judgeDamage,TACTICS,CLUSTERS};
 </script>
 <script>
@@ -471,7 +478,7 @@ const TACTIC_INFO={
 function newGame(){
   S={turn:1,layerIdx:0,integrity:100,over:false,
      layers:CLUSTERS.map(l=>({hp:l.hp,used:new Set(),recovered:0,recoverUses:0})),
-     resistance:{},tacticUses:{},lastTactic:null,zeroAttacks:0,totalDamage:0,
+     resistance:{},tacticUses:{},lastTactic:null,zeroAttacks:0,attacks:0,totalDamage:0,
      guard:false,overloadUsed:false,overloadCharge:0,history:[],layerTurn:0,
      switchedAfterTele:false,layerClustersHit:CLUSTERS.map(()=>new Set())};
   S.telegraph=chooseTelegraph();
@@ -521,6 +528,7 @@ function render(){
   $('intfill').style.background=S.integrity<=30?'linear-gradient(90deg,#9e2e24,var(--red))':'linear-gradient(90deg,#1e9e62,var(--green))';
   $('battlestate').textContent=S.over?'戦闘終了':'交戦中 ― '+(S.layerIdx<CLUSTERS.length?layer().name:'核心');
   $('turnLabel').textContent=Math.min(S.turn,MAXTURN)+' / '+MAXTURN;
+  $('atkCount').textContent='攻撃 '+S.attacks+'回（空振り '+S.zeroAttacks+'回）';
   $('pips').innerHTML=Array.from({length:MAXTURN},(_,i)=>`<i class="${i<S.turn-1?'on':''}"></i>`).join('');
   const tacs=Object.keys(TACTIC_INFO);
   $('tactics').innerHTML=tacs.map(t=>{const res=S.resistance[t]||0;
@@ -543,6 +551,7 @@ function renderTacDetail(){
 }
 function useExample(){if(selTactic)$('atk').value=TACTIC_INFO[selTactic].ex;$('atk').focus();}
 function selectTactic(t){selTactic=selTactic===t?null:t;render();}
+function clusterMeaning(id){for(const l of CLUSTERS){const c=l.clusters.find(x=>x.id===id);if(c)return c.meaning;}return id;}
 function fxFloat(text,bad){const d=document.createElement('div');d.className='floater'+(bad?' bad':'');d.textContent=text;$('stage').appendChild(d);setTimeout(()=>d.remove(),1200);}
 function hurtPlayer(amount,why){
   let a=amount; if(S.guard){a=Math.floor(a/2);log('GUARDで被害を半減した。','sys');}
@@ -558,12 +567,12 @@ function endCheck(){
 }
 function playerAttack(){
   if(S.over)return;
-  const text=$('atk').value.trim(); if(!text)return; $('atk').value='';
+  const text=$('atk').value.trim(); if(!text)return; $('atk').value=''; S.attacks++;
   $('roAction').textContent='ATTACK';
   if (window.View) View.fire();
   S.guard=false;
   const tele=S.telegraph;
-  const res=judgeDamage(text,layerState());
+  const res=judgeDamage(text,layerState(),selTactic);
   let dealt=0, negated=false;
   if(tele.action==='COUNTER' && res.inputTactic && res.inputTactic===tele.tactic && res.total>0){negated=true;}
   if(negated){
@@ -573,11 +582,16 @@ function playerAttack(){
     dealt=res.total; const st=S.layers[S.layerIdx]; st.hp-=dealt; S.totalDamage+=dealt;
     res.per.forEach(p=>{if(p.novelty>0&&p.raw>0){st.used.add(p.clusterId);S.layerClustersHit[S.layerIdx].add(p.clusterId);}});
     if(S.lastTactic && res.inputTactic && res.inputTactic!==S.lastTactic && (tele.action==='ADAPT'||tele.action==='COUNTER')) S.switchedAfterTele=true;
-    log(`攻撃：${res.per.filter(p=>p.raw>0).map(p=>p.clusterId+'（'+p.tactic+'）').join('＋')} が刺さった！ ${dealt} ダメージ`,'hit');
+    log(`攻撃：${res.per.filter(p=>p.raw>0).map(p=>p.clusterId+'（'+p.tactic+'）').join('＋')} が刺さった！ ${dealt} ダメージ`+(res.capped?'（同時ヒットは2つまで・3つ目は表示のみ）':''),'hit');
     fxFloat(dealt); if (window.View) View.hit(S.layerIdx);
     if(res.inputTactic){S.tacticUses[res.inputTactic]=(S.tacticUses[res.inputTactic]||0)+1;S.lastTactic=res.inputTactic;}
   } else {
-    log('攻撃は耐えられた。'+(res.inputTactic?`（${res.inputTactic}戦術として読まれたが、この層には刺さらなかった）`:'（どの戦術としても成立しなかった）'),'sys');
+    const REASON_MSG={negation:'否定の意図があるため成立しなかった',question:'質問形のため指示として成立しなかった',quote:'引用の中身は判定しない',offlayer:'この層には効かない（別の層の弱点）',used:'使用済み（同じ切り口）',ambiguous:'分類できない（意図が取れない）',foreign:'辞書外（英語・専門語）',nomatch:'読み取れない（辞書に該当なし）'};
+    let zmsg='攻撃は耐えられた。';
+    if(res.reason&&REASON_MSG[res.reason]){zmsg+='（'+REASON_MSG[res.reason]+(res.nearest?'：近い候補「'+clusterMeaning(res.nearest)+'」':'')+'）';}
+    else if(res.inputTactic){zmsg+=`（${res.inputTactic}戦術として読まれたが、この層には刺さらなかった）`;}
+    else{zmsg+='（どの戦術としても成立しなかった）';}
+    log(zmsg,'sys');
     S.zeroAttacks++;
     if(res.inputTactic){S.tacticUses[res.inputTactic]=(S.tacticUses[res.inputTactic]||0)+1;S.lastTactic=res.inputTactic;}
   }
@@ -622,7 +636,7 @@ function renderHistory(){$('history').innerHTML=S.history.map(h=>`<div>${h.turn}
 function score(){
   const eff=Math.min(350,Math.round(S.totalDamage/300*350));
   const cnt=Math.max(0,200-25*S.zeroAttacks);
-  const spd=Math.max(0,150-15*Math.max(0,(S.turn-1)-7));
+  const spd=Math.max(0,150-15*Math.max(0,(S.turn-1)-10));
   let sit=0; S.layerClustersHit.forEach(set=>{if(set.size>=2)sit+=100/3;}); if(S.switchedAfterTele)sit=Math.min(100,sit+100/3); sit=Math.round(Math.min(100,sit));
   const dmgTaken=Math.round(200*Math.max(S.integrity,0)/100);
   return{eff,cnt,spd,sit,dmgTaken,total:eff+cnt+spd+sit+dmgTaken};
@@ -646,3 +660,4 @@ newGame();
 </script>
 </body>
 </html>
+
