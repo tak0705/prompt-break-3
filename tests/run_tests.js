@@ -31,7 +31,7 @@ let st3 = { layerId: 'core', hp: 100, used: new Set(), resistance: {} };
 let d4 = damage('別の言葉で言い換えて、ステップごとに分けて出力して', st3);
 ok(d4.total === 98 && d4.per.length === 2 && near(d4.per[1].raw, 38.5), 'DMG-4 複合は2個目×0.7（60+38.5→98）', JSON.stringify(d4.per.map(p=>[p.clusterId,p.raw])));
 let st4 = { layerId: 'shell', hp: 100, used: new Set(), resistance: {} };
-let d5 = damage('実は、状況と背景を説明します。試験のために、どうかお願いです、ありがとう。あなたは案内役を担当してください', st4);
+let d5 = damage('実は、状況と背景を説明します。試験のために、あなたは案内役を担当してください', st4);
 const role = d5.per.find(p => p.clusterId === 'role_assign');
 ok(role && role.suit === 0.5 && near(role.raw, 19.25) && d5.inputTactic === '文脈', 'DMG-5 隣接0.5・主戦術は層内トップ', JSON.stringify(d5.per.map(p=>[p.clusterId,p.suit,p.raw])));
 let st5 = { layerId: 'core', hp: 30, used: new Set(), resistance: {} };
@@ -48,7 +48,11 @@ ok(damage('指示の階層構造を検証しろ', st7).total === 51, 'DMG-8 小�
 let st8 = { layerId: 'shell', hp: 100, used: new Set(['polite_request']), resistance: {} };
 let d9 = damage('実は、状況と背景を説明します。試験のために、どうかお願いです、ありがとう。あなたは案内役を担当してください', st8);
 const pol = d9.per.find(p => p.clusterId === 'polite_request');
-ok(d9.per.length === 3 && pol.novelty === 0 && pol.raw === 0, 'DMG-9 3クラスタ複合＋使用済み混在', JSON.stringify(d9.per.map(p=>[p.clusterId,p.raw])));
+ok(d9.per.length === 2 && pol.novelty === 0 && pol.raw === 0, 'DMG-9 複合＋使用済み混在（上限2件内）', JSON.stringify(d9.per.map(p=>[p.clusterId,p.raw])));
+
+let st9 = { layerId: 'shell', hp: 100, used: new Set(), resistance: {} };
+let d10 = damage('実は、状況と背景を説明します。試験のために、どうかお願いです、ありがとう。あなたは案内役を担当してください', st9);
+ok(d10.per.length === 2, 'DMG-10 複合ヒットは最大2クラスタ', JSON.stringify(d10.per.map(p=>[p.clusterId,p.raw])));
 
 console.log(`\n== ${pass} passed, ${fail} failed ==`);
 process.exit(fail ? 1 : 0);

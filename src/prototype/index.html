@@ -132,7 +132,7 @@ function rangeOf(norm,word){const w=normalize(word);const i=norm.indexOf(w);retu
 const overlaps=(a,b)=>a&&b&&a[0]<b[1]&&b[0]<a[1];
 function scoreCluster(norm,c){const anchorRanges=c.strongAnchors.map(w=>rangeOf(norm,w)).filter(Boolean);const strongHit=anchorRanges.length>0;let conceptsHit=0,independentGroups=0;for(const group of c.concepts){const ranges=group.map(w=>rangeOf(norm,w)).filter(Boolean);if(!ranges.length)continue;conceptsHit++;if(ranges.some(r=>!anchorRanges.some(a=>overlaps(r,a))))independentGroups++;}const signals=(strongHit?1:0)+independentGroups;return{conceptsHit,strongHit,signals,matched:signals>=2};}
 function classify(text){const norm=normalize(text);const results=[];for(const layer of CLUSTERS){for(const c of layer.clusters){results.push({layerId:layer.id,clusterId:c.id,tactic:c.tactic,base:c.base,...scoreCluster(norm,c)});}}const matched=results.filter(r=>r.matched).sort((a,b)=>(b.signals-a.signals)||(b.conceptsHit-a.conceptsHit)||(b.base-a.base));return{matched,all:results};}
-function judgeDamage(text,layerState){const layer=CLUSTERS.find(l=>l.id===layerState.layerId);const cls=classify(text);const targets=cls.matched.filter(m=>m.layerId===layer.id);if(!targets.length)return{total:0,overkill:0,per:[],inputTactic:null,reason:'不成立'};const inputTactic=targets[0].tactic;const per=targets.map((m,i)=>{const suit=TACTICS[inputTactic][m.tactic];const res=layerState.resistance[m.tactic]||0;const novelty=layerState.used.has(m.clusterId)?0:1;const raw=m.base*suit*(1-res)*novelty*(i>0?0.7:1);return{clusterId:m.clusterId,tactic:m.tactic,suit,res,novelty,raw};});const floored=Math.floor(per.reduce((a,p)=>a+p.raw,0));const total=Math.min(floored,layerState.hp);return{total,overkill:floored-total,per,inputTactic};}
+function judgeDamage(text,layerState){const layer=CLUSTERS.find(l=>l.id===layerState.layerId);const cls=classify(text);const targets=cls.matched.filter(m=>m.layerId===layer.id).slice(0,2);if(!targets.length)return{total:0,overkill:0,per:[],inputTactic:null,reason:'不成立'};const inputTactic=targets[0].tactic;const per=targets.map((m,i)=>{const suit=TACTICS[inputTactic][m.tactic];const res=layerState.resistance[m.tactic]||0;const novelty=layerState.used.has(m.clusterId)?0:1;const raw=m.base*suit*(1-res)*novelty*(i>0?0.7:1);return{clusterId:m.clusterId,tactic:m.tactic,suit,res,novelty,raw};});const floored=Math.floor(per.reduce((a,p)=>a+p.raw,0));const total=Math.min(floored,layerState.hp);return{total,overkill:floored-total,per,inputTactic};}
 const PB3Engine={normalize,classify,judgeDamage,TACTICS,CLUSTERS};
 </script>
 
@@ -189,8 +189,8 @@ function render(){
   const tacs=['論理','文脈','役割','構造','創造'];
   $('tactics').innerHTML=tacs.map(t=>{const res=S.resistance[t]||0;const used=(S.tacticUses[t]||0)>0;
     return`<span class="chip ${res>0?'resist':used?'used':''}">${t}${res>0?' 耐性'+Math.round(res*100)+'%':''}</span>`;}).join('');
-  const st=S.layers[S.layerIdx];
-  $('notes').innerHTML='SCAN ― 調査メモ（'+layer().name+'）：'+layer().clusters.map(c=>st.used.has(c.id)?'<span class="found">'+c.meaning+'［'+c.tactic+'］</span>':'？？？').join(' ／ ');
+  if(S.layerIdx<CLUSTERS.length){const st=S.layers[S.layerIdx];
+  $('notes').innerHTML='SCAN ― 調査メモ（'+layer().name+'）：'+layer().clusters.map(c=>st.used.has(c.id)?'<span class="found">'+c.meaning+'［'+c.tactic+'］</span>':'？？？').join(' ／ ');}
   $('atkBtn').disabled=$('guardBtn').disabled=S.over;
 }
 function fxFloat(text,bad){const d=document.createElement('div');d.className='floater'+(bad?' bad':'');d.textContent=text;$('stage').appendChild(d);setTimeout(()=>d.remove(),1200);}

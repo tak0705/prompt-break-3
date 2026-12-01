@@ -53,7 +53,7 @@ function classify(text) {
 function damage(text, layerState) {
   const layer = clustersData.layers.find(l => l.id === layerState.layerId);
   const cls = classify(text);
-  const targets = cls.matched.filter(m => m.layerId === layer.id);
+  const targets = cls.matched.filter(m => m.layerId === layer.id).slice(0, 2); // 複合ヒットは最大2クラスタまで（1入力で層を即破壊する抜け道の防止）
   if (!targets.length) return { total: 0, overkill: 0, per: [], inputTactic: null, reason: '不成立' };
   const inputTactic = targets[0].tactic;
   const per = targets.map((m, i) => {
