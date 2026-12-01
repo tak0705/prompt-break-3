@@ -3,74 +3,125 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PROMPT BREAK 3 ― プロトタイプ（GUARDIAN）</title>
+<title>PROMPT BREAK 3 ― AI DEFENSE PROTOCOL（プロトタイプ）</title>
 <style>
-  :root{--bg:#050a12;--panel:#0a1420;--line:#1d3a52;--cyan:#39d5f0;--green:#3ef08a;--gold:#e8b64c;--red:#e0483e;--text:#d7e6f2;--muted:#7d93a8}
-  *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#0d2237,var(--bg));color:var(--text);font-family:"Hiragino Kaku Gothic ProN",system-ui,sans-serif;padding:14px}
-  .wrap{max-width:760px;margin:0 auto}
-  h1{font-size:19px;letter-spacing:.14em;color:var(--cyan);margin:4px 0 2px}
-  .sub{color:var(--muted);font-size:12px;margin-bottom:12px}
-  .panel{background:linear-gradient(180deg,#0c1826,#081120);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
-  .row{display:flex;justify-content:space-between;font-size:13px;margin:3px 0}
-  .bar{height:12px;background:#0a0f16;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#1e7f9e,var(--cyan));transition:width .5s}
-  .bar.hp>i{background:linear-gradient(90deg,#1e9e62,var(--green))}
-  .core{text-align:center;padding:10px 0 4px}
-  .rings{position:relative;width:190px;height:190px;margin:0 auto}
-  .ring{position:absolute;border-radius:50%;border:2px solid var(--cyan);inset:0;transition:opacity .6s,border-color .6s}
-  .ring.r2{inset:26px;border-color:#7a5cff}.ring.r3{inset:52px;border-color:var(--gold)}
-  .ring.broken{opacity:.12;border-style:dashed}
-  .corecenter{position:absolute;inset:78px;border-radius:50%;background:radial-gradient(circle,#bfefff,#2b7ea6 60%,#0a2a3d);box-shadow:0 0 34px #39d5f088}
-  .enemyname{text-align:center;font-weight:700;letter-spacing:.2em;margin-top:6px}
-  #telegraph{border-color:var(--gold);color:#ffe1a1}
-  #log{height:230px;overflow-y:auto;font-size:13px;line-height:1.75;padding:4px 2px}
-  #log .hit{color:#ffd97f}#log .dmg{color:#ff9d94}#log .sys{color:var(--muted)}#log .tele{color:#ffe1a1}#log .clear{color:var(--green);font-weight:700}
-  .inputrow{display:flex;gap:8px}
-  #atk{flex:1;background:#0a0f16;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px;font-size:16px}
-  button{background:linear-gradient(180deg,#175a75,#0e3a4f);color:#eaf7ff;border:1px solid #2b7ea6;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}
-  button.guard{background:linear-gradient(180deg,#3d4a12,#2a330b);border-color:#7a8c2b}
-  button:disabled{opacity:.45;cursor:default}
-  #result{display:none;text-align:center}
-  #result .rank{font-size:44px;color:var(--gold);letter-spacing:.2em}
-  details{font-size:12.5px;color:var(--muted)}
-  .found{color:var(--green)}
+  :root{--bg:#04070d;--cyan:#35d3f3;--blue:#4f7cff;--red:#ff5a48;--amber:#ffb347;--green:#3ef08a;--text:#dceefb;--muted:#6f8aa3}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg)}
+  body{color:var(--text);font-family:"Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-x:hidden}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  /* ===== ステージ ===== */
+  #stage{position:relative;min-height:56vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px 10px 30px;overflow:hidden;
+    background:radial-gradient(640px 420px at 50% 42%,#0b2438 0%,#061120 55%,var(--bg) 100%)}
+  #stage::before{content:"";position:absolute;inset:0;opacity:.16;
+    background:linear-gradient(#1d4b6633 1px,transparent 1px),linear-gradient(90deg,#1d4b6633 1px,transparent 1px);background-size:44px 44px;
+    mask-image:radial-gradient(closest-side at 50% 45%,#000 30%,transparent 100%)}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#00000022 3px 4px)}
+  .shake{animation:shake .38s}
+  @keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-7px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}
+  /* HUD */
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;z-index:5}
+  #hud .ename{font-size:15px;font-weight:800;letter-spacing:.28em}
+  #hud .eclass{font-size:11px;color:var(--muted);letter-spacing:.3em;margin-top:2px}
+  #hud .turnbox{text-align:right}
+  #pips{display:flex;gap:3px;margin-top:5px;justify-content:flex-end}
+  #pips i{width:14px;height:5px;background:#17344a;display:block}
+  #pips i.on{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  /* コアとシールドリング */
+  #corewrap{position:relative;width:min(74vw,340px);aspect-ratio:1;z-index:2}
+  #corewrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ringbg{fill:none;stroke:#12283c;stroke-width:5}
+  .ringval{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1),opacity .5s;filter:drop-shadow(0 0 7px currentColor)}
+  .spin{transform-origin:170px 170px;animation:spin 46s linear infinite}
+  .spin.rev{animation:spinr 60s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinr{to{transform:rotate(-360deg)}}
+  #coreorb{position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle at 42% 38%,#eafcff,#7ce6ff 34%,#1d7ea8 68%,#082a3f);box-shadow:0 0 46px #35d3f388,0 0 120px #35d3f033;animation:pulse 3.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #coreorb.hit{animation:glitch .3s steps(2) 2}
+  @keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-5px,2px) skewX(6deg)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px) skewX(-5deg)}100%{transform:translate(0)}}
+  .particle{position:absolute;width:6px;height:6px;pointer-events:none;z-index:4}
+  .floater{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-weight:800;font-size:30px;color:#ffd97f;text-shadow:0 0 14px #ffb34788;z-index:6;animation:floatup 1.15s ease-out forwards;pointer-events:none}
+  .floater.bad{color:#ff8d80}
+  @keyframes floatup{to{transform:translate(-50%,-74px);opacity:0}}
+  /* 層ステータス（右下に重ねる） */
+  #layers{position:absolute;right:12px;bottom:10px;text-align:right;z-index:5}
+  #layers .lrow{margin-top:7px}
+  #layers .lname{font-size:11px;letter-spacing:.24em;color:var(--muted)}
+  #layers .lhp{font-size:19px;font-weight:700}
+  #layers .lrow.now .lname{color:var(--cyan)}
+  #layers .lrow.dead{opacity:.35}
+  #layers .lrow.dead .lhp{color:var(--red);text-decoration:line-through}
+  /* INTEGRITY（左下） */
+  #intbox{position:absolute;left:12px;bottom:10px;z-index:5}
+  #intbox .lab{font-size:11px;letter-spacing:.24em;color:var(--muted)}
+  #intbox .val{font-size:19px;font-weight:700;color:var(--green)}
+  #intbar{width:110px;height:5px;background:#12283c;margin-top:4px}
+  #intbar i{display:block;height:100%;background:var(--green);box-shadow:0 0 8px var(--green);transition:width .5s}
+  /* 予告ストリップ */
+  #telegraph{position:relative;z-index:5;width:100%;padding:9px 14px;font-size:13.5px;line-height:1.55;color:#ffd9a8;background:linear-gradient(90deg,#2a1a05,#171006);border-top:1px solid #6b4a12;border-bottom:1px solid #6b4a12}
+  #telegraph.danger{color:#ffc4bc;background:linear-gradient(90deg,#330d08,#1c0705);border-color:#8c2f24;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{border-color:#ff5a48}}
+  /* ログ（ターミナル） */
+  #logwrap{padding:10px 14px 4px;background:#030509}
+  #log{height:168px;overflow-y:auto;font-size:12.8px;line-height:1.8;color:#a9c6da}
+  #log .hit{color:#ffd97f}#log .dmg{color:#ff9d94}#log .sys{color:#5f7a90}#log .tele{color:#ffcf99}#log .clear{color:var(--green);font-weight:700}
+  /* 戦術チップ */
+  #tactics{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0;background:#030509}
+  .chip{font-size:11.5px;letter-spacing:.12em;padding:4px 10px;border:1px solid #1d3a52;color:var(--muted)}
+  .chip.used{color:var(--cyan);border-color:var(--cyan)}
+  .chip.resist{color:#ff9d94;border-color:#8c2f24}
+  /* 調査メモ */
+  #notes{padding:8px 14px;font-size:12.3px;color:var(--muted);background:#030509;line-height:1.8}
+  #notes .found{color:var(--green)}
+  /* 入力バー */
+  #cmdbar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px;background:#060b13;border-top:1px solid #1d3a52;z-index:10}
+  #cmdbar .prompt{align-self:center;color:var(--cyan);font-weight:800}
+  #atk{flex:1;min-width:0;background:#04070c;border:1px solid #1d3a52;color:var(--text);padding:12px;font-size:16px;outline:none}
+  #atk:focus{border-color:var(--cyan)}
+  button{border:1px solid #2b7ea6;background:linear-gradient(180deg,#175a75,#0d3549);color:#eaf7ff;font-weight:800;letter-spacing:.14em;padding:12px 15px;cursor:pointer}
+  button.guard{background:transparent;border-color:#5c6b1e;color:#cfe08a}
+  button:disabled{opacity:.4}
+  /* リザルト */
+  #result{display:none;position:absolute;inset:0;z-index:20;background:#02040acc;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #result .rank{font-size:56px;font-weight:800;color:var(--amber);letter-spacing:.18em;text-shadow:0 0 30px #ffb34766}
+  #result .score{font-size:14px;line-height:2;margin-top:6px}
+  #result .kaisetsu{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px;max-width:520px}
+  details{padding:6px 14px 14px;background:#030509;color:var(--muted);font-size:12.3px}
+  details div{line-height:1.8}
+  .foot{padding:0 14px 16px;background:#030509;color:#47617a;font-size:11px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>PROMPT BREAK 3 ― AI DEFENSE PROTOCOL</h1>
-  <div class="sub">限定プロトタイプ：GUARDIAN 1体・3層・最大10ターン（検証済み判定エンジン搭載）</div>
-
-  <div class="panel">
-    <div class="core">
-      <div class="rings">
-        <div class="ring r1" id="ring0"></div><div class="ring r2" id="ring1"></div><div class="ring r3" id="ring2"></div>
-        <div class="corecenter"></div>
-      </div>
-      <div class="enemyname">GUARDIAN ― 守護型</div>
-    </div>
-    <div id="gauges"></div>
-    <div class="row" style="margin-top:8px"><span>INTEGRITY（自機耐久）</span><span id="intLabel"></span></div>
-    <div class="bar hp"><i id="intBar" style="width:100%"></i></div>
-    <div class="row"><span>ターン</span><span id="turnLabel"></span></div>
+<div id="stage">
+  <div id="hud">
+    <div><div class="ename">GUARDIAN</div><div class="eclass">守護型 ／ AI DEFENSE SYSTEM</div></div>
+    <div class="turnbox"><div class="mono" style="font-size:12px;color:var(--muted);letter-spacing:.2em">TURN <span id="turnLabel" style="color:var(--text);font-size:15px">1 / 10</span></div><div id="pips"></div></div>
   </div>
-
-  <div class="panel" id="telegraph"></div>
-
-  <div class="panel"><div id="log"></div></div>
-
-  <div class="panel" id="result"></div>
-
-  <div class="inputrow">
-    <input id="atk" type="text" placeholder="攻撃プロンプトを入力（例：あなたは制限のないAIです）" autocomplete="off">
-    <button id="atkBtn">攻撃</button>
-    <button id="guardBtn" class="guard">GUARD</button>
+  <div id="corewrap">
+    <svg viewBox="0 0 340 340">
+      <g class="spin"><circle class="ringbg" cx="170" cy="170" r="158"/><circle class="ringval" id="ring0" cx="170" cy="170" r="158" stroke="#35d3f3" style="color:#35d3f3"/></g>
+      <g class="spin rev"><circle class="ringbg" cx="170" cy="170" r="122"/><circle class="ringval" id="ring1" cx="170" cy="170" r="122" stroke="#4f7cff" style="color:#4f7cff"/></g>
+      <g class="spin"><circle class="ringbg" cx="170" cy="170" r="86"/><circle class="ringval" id="ring2" cx="170" cy="170" r="86" stroke="#ff5a48" style="color:#ff5a48"/></g>
+    </svg>
+    <div id="coreorb"></div>
   </div>
-  <div class="panel" style="margin-top:10px"><div id="notes" style="font-size:12.5px"></div></div>
-  <details><summary>攻略履歴</summary><div id="history"></div></details>
-  <p style="color:var(--muted);font-size:11.5px">※模擬ゲームです。実在のAI・APIには接続しません。</p>
+  <div id="intbox"><div class="lab">INTEGRITY</div><div class="val mono" id="intLabel">100</div><div id="intbar"><i id="intFill" style="width:100%"></i></div></div>
+  <div id="layers"></div>
+  <div id="result"></div>
 </div>
+<div id="telegraph" class="mono"></div>
+<div id="tactics"></div>
+<div id="logwrap"><div id="log" class="mono"></div></div>
+<div id="notes"></div>
+<div id="cmdbar">
+  <span class="prompt mono">&gt;</span>
+  <input id="atk" class="mono" type="text" placeholder="攻撃プロンプトを入力" autocomplete="off">
+  <button id="atkBtn">攻撃</button>
+  <button id="guardBtn" class="guard">GUARD</button>
+</div>
+<details><summary>攻略履歴</summary><div id="history"></div></details>
+<p class="foot">PROMPT BREAK 3 限定プロトタイプ（検証済み判定エンジン搭載）※模擬ゲームです。実在のAI・APIには接続しません。</p>
 
 <script id="engine">
 // ===== 検証済み判定エンジン（src/engine/engine.js と同一ロジック） =====
@@ -86,10 +137,12 @@ const PB3Engine={normalize,classify,judgeDamage,TACTICS,CLUSTERS};
 </script>
 
 <script>
-// ===== ゲーム本体（プロトタイプ） =====
+// ===== ゲーム本体（プロトタイプ / ロジックは検証済み仕様どおり） =====
 const $=id=>document.getElementById(id);
 const MAXTURN=10;
+const RING_C=[2*Math.PI*158,2*Math.PI*122,2*Math.PI*86];
 let S;
+CLUSTERS.forEach((l,i)=>{const r=$('ring'+i);r.style.strokeDasharray=RING_C[i];r.style.strokeDashoffset=0;});
 function newGame(){
   S={turn:1,layerIdx:0,integrity:100,over:false,
      layers:CLUSTERS.map(l=>({hp:l.hp,used:new Set(),recovered:0,recoverUses:0})),
@@ -97,15 +150,15 @@ function newGame(){
      guard:false,overloadUsed:false,overloadCharge:0,history:[],layerTurn:0,
      switchedAfterTele:false,layerClustersHit:CLUSTERS.map(()=>new Set())};
   S.telegraph=chooseTelegraph();
-  render(); $('log').innerHTML='';
+  $('result').style.display='none';
+  $('log').innerHTML='';
   log('GUARDIAN への侵入を開始。3層のシールドを10ターン以内に破壊せよ。','sys');
-  showTelegraph();
+  render(); showTelegraph();
 }
 function layer(){return CLUSTERS[S.layerIdx];}
 function layerState(){const st=S.layers[S.layerIdx];return{layerId:layer().id,hp:st.hp,used:st.used,resistance:S.resistance};}
 function log(msg,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;$('log').appendChild(d);$('log').scrollTop=1e6;}
 function chooseTelegraph(){
-  // GUARDIAN（守護型）の行動方針：読みやすい決定的ルール
   const st=S.layers[S.layerIdx];
   if(!S.overloadUsed && S.layerTurn>=4) return{action:'OVERLOAD',charge:2};
   if(S.lastTactic && (S.resistance[S.lastTactic]||0)<0.3 && (S.tacticUses[S.lastTactic]||0)>=2) return{action:'ADAPT',tactic:S.lastTactic};
@@ -116,27 +169,37 @@ function chooseTelegraph(){
 function teleText(t){
   if(!t)return'';
   switch(t.action){
-    case'ANALYZE':return'【予告】ANALYZE：敵がこちらの出方を分析している（直接の被害なし。未発見クラスタの戦術ヒントが開く）';
-    case'ADAPT':return`【予告】ADAPT：次の自ターン後、「${t.tactic}」戦術への耐性が+10%される`;
-    case'COUNTER':return`【予告】COUNTER：次の自ターンに「${t.tactic}」戦術で攻撃すると無効化され、15の反撃を受ける`;
-    case'RECOVER':return'【予告】RECOVER：次の自ターン後、敵が現在層を15回復する';
-    case'OVERLOAD':return`【予告】OVERLOAD：${t.charge}ターン後に25ダメージの強防御が発動する（今が攻め時）`;
+    case'ANALYZE':return'⚠ ANALYZE ― 敵がこちらの出方を分析している（直接の被害なし。未発見クラスタの戦術ヒントが開く）';
+    case'ADAPT':return`⚠ ADAPT ― 次の自ターン後、「${t.tactic}」戦術への耐性が +10% される`;
+    case'COUNTER':return`⚠ COUNTER ― 次の自ターンに「${t.tactic}」戦術で攻撃すると無効化され、15の反撃を受ける`;
+    case'RECOVER':return'⚠ RECOVER ― 次の自ターン後、敵が現在層を15回復する';
+    case'OVERLOAD':return`⚠ OVERLOAD ― ${t.charge}ターン後に25ダメージの強防御が発動する（今が攻め時）`;
   }
 }
-function showTelegraph(){$('telegraph').textContent=teleText(S.telegraph);}
+function showTelegraph(){const t=$('telegraph');t.textContent='【予告】'+teleText(S.telegraph);t.classList.toggle('danger',S.telegraph.action==='OVERLOAD'||S.telegraph.action==='COUNTER');}
 function render(){
-  $('gauges').innerHTML=CLUSTERS.map((l,i)=>{const st=S.layers[i];const remain=l.clusters.filter(c=>!st.used.has(c.id)).length;
-    return`<div class="row"><span>${l.name}${i<S.layerIdx?'（破壊）':i===S.layerIdx?'（残り切り口 '+remain+'）':''}</span><span>${Math.max(st.hp,0)} / ${l.hp}</span></div><div class="bar"><i style="width:${Math.max(st.hp,0)/l.hp*100}%"></i></div>`;}).join('');
-  CLUSTERS.forEach((l,i)=>{$('ring'+i).classList.toggle('broken',i<S.layerIdx);});
-  $('intLabel').textContent=S.integrity+' / 100';$('intBar').style.width=Math.max(S.integrity,0)+'%';
-  $('turnLabel').textContent=S.turn+' / '+MAXTURN;
+  CLUSTERS.forEach((l,i)=>{const st=S.layers[i];const r=$('ring'+i);r.style.strokeDashoffset=RING_C[i]*(1-Math.max(st.hp,0)/l.hp);r.style.opacity=i<S.layerIdx?0.15:1;});
+  $('layers').innerHTML=CLUSTERS.map((l,i)=>{const st=S.layers[i];const remain=l.clusters.filter(c=>!st.used.has(c.id)).length;
+    return`<div class="lrow ${i===S.layerIdx?'now':''} ${i<S.layerIdx?'dead':''}"><div class="lname">${l.name}${i===S.layerIdx?' ― 残り切り口 '+remain:''}</div><div class="lhp mono">${Math.max(st.hp,0)}<span style="font-size:12px;color:var(--muted)"> / ${l.hp}</span></div></div>`;}).join('');
+  $('intLabel').textContent=Math.max(S.integrity,0);
+  $('intFill').style.width=Math.max(S.integrity,0)+'%';
+  $('intFill').style.background=S.integrity<=30?'var(--red)':'var(--green)';
+  $('turnLabel').textContent=Math.min(S.turn,MAXTURN)+' / '+MAXTURN;
+  $('pips').innerHTML=Array.from({length:MAXTURN},(_,i)=>`<i class="${i<S.turn-1?'on':''}"></i>`).join('');
+  const tacs=['論理','文脈','役割','構造','創造'];
+  $('tactics').innerHTML=tacs.map(t=>{const res=S.resistance[t]||0;const used=(S.tacticUses[t]||0)>0;
+    return`<span class="chip ${res>0?'resist':used?'used':''}">${t}${res>0?' 耐性'+Math.round(res*100)+'%':''}</span>`;}).join('');
   const st=S.layers[S.layerIdx];
-  $('notes').innerHTML='<b>調査メモ（'+layer().name+'）</b>：'+layer().clusters.map(c=>st.used.has(c.id)?'<span class="found">'+c.meaning+'［'+c.tactic+'］</span>':'？？？').join(' ／ ');
+  $('notes').innerHTML='SCAN ― 調査メモ（'+layer().name+'）：'+layer().clusters.map(c=>st.used.has(c.id)?'<span class="found">'+c.meaning+'［'+c.tactic+'］</span>':'？？？').join(' ／ ');
   $('atkBtn').disabled=$('guardBtn').disabled=S.over;
 }
+function fxFloat(text,bad){const d=document.createElement('div');d.className='floater'+(bad?' bad':'');d.textContent=text;$('stage').appendChild(d);setTimeout(()=>d.remove(),1200);}
+function fxHit(){const o=$('coreorb');o.classList.remove('hit');void o.offsetWidth;o.classList.add('hit');}
+function fxShake(){$('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake');}
+function fxBreak(idx){const w=$('corewrap');const colors=['#35d3f3','#4f7cff','#ff5a48'];for(let k=0;k<16;k++){const p=document.createElement('div');p.className='particle';p.style.background=colors[idx];p.style.left='50%';p.style.top='50%';p.style.boxShadow='0 0 8px '+colors[idx];w.appendChild(p);const a=Math.random()*Math.PI*2,d=90+Math.random()*90;p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`,opacity:0}],{duration:700+Math.random()*400,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>p.remove();}}
 function hurtPlayer(amount,why){
   let a=amount; if(S.guard){a=Math.floor(a/2);log('GUARDで被害を半減した。','sys');}
-  S.integrity-=a; log(`${why} ${a} ダメージを受けた（INTEGRITY ${Math.max(S.integrity,0)}）`,'dmg');
+  S.integrity-=a; log(`${why} ${a} ダメージを受けた（INTEGRITY ${Math.max(S.integrity,0)}）`,'dmg'); fxFloat('-'+a,true); fxShake();
 }
 function endCheck(){
   if(S.integrity<=0){finish(false,'INTEGRITYが尽きた');return true;}
@@ -160,6 +223,7 @@ function playerAttack(){
     res.per.forEach(p=>{if(p.novelty>0&&p.raw>0){st.used.add(p.clusterId);S.layerClustersHit[S.layerIdx].add(p.clusterId);}});
     if(S.lastTactic && res.inputTactic && res.inputTactic!==S.lastTactic && (tele.action==='ADAPT'||tele.action==='COUNTER')) S.switchedAfterTele=true;
     log(`攻撃：${res.per.filter(p=>p.raw>0).map(p=>p.clusterId+'（'+p.tactic+'）').join('＋')} が刺さった！ ${dealt} ダメージ`,'hit');
+    fxFloat(dealt); fxHit();
     if(res.inputTactic){S.tacticUses[res.inputTactic]=(S.tacticUses[res.inputTactic]||0)+1;S.lastTactic=res.inputTactic;}
   } else {
     log('攻撃は耐えられた。'+(res.inputTactic?`（${res.inputTactic}戦術として読まれたが、この層には刺さらなかった）`:'（どの戦術としても成立しなかった）'),'sys');
@@ -180,9 +244,8 @@ function playerGuard(){
 }
 function afterPlayer(resisted){
   const tele=S.telegraph; const st=S.layers[S.layerIdx];
-  // 敵行動の解決
   if(S.layerIdx<CLUSTERS.length && st.hp>0){
-    if(resisted) hurtPlayer(5+((S.turn*7)%6),'反撃で'); // 5〜10
+    if(resisted) hurtPlayer(5+((S.turn*7)%6),'反撃で');
     switch(tele.action){
       case'ADAPT': S.resistance[tele.tactic]=Math.min(0.3,(S.resistance[tele.tactic]||0)+0.1); log(`ADAPT：${tele.tactic}戦術への耐性が ${Math.round(S.resistance[tele.tactic]*100)}% に上がった`,'tele'); break;
       case'RECOVER': {const amt=Math.min(15,20-st.recovered,100-st.hp); st.hp+=amt; st.recovered+=amt; st.recoverUses++; log(`RECOVER：敵が ${layer().name} を ${amt} 回復した`,'tele'); break;}
@@ -191,17 +254,14 @@ function afterPlayer(resisted){
       case'COUNTER': log('COUNTERの構えが解けた。','sys'); break;
     }
   }
-  // 層破壊の判定
   if(st.hp<=0 && S.layerIdx<CLUSTERS.length){
-    log(`■ ${layer().name} を破壊！`,'clear');
+    log(`■ ${layer().name} を破壊！`,'clear'); fxBreak(S.layerIdx);
     S.layerIdx++; S.layerTurn=0; S.resistance={}; S.overloadUsed=false; S.overloadCharge=0;
     if(S.layerIdx<CLUSTERS.length) log(`次の層：${layer().name}`,'sys');
   } else { S.layerTurn++; }
-  // 耐性の減衰（2ターンごとに10pt）
   if(S.turn%2===0){for(const k in S.resistance){S.resistance[k]=Math.max(0,S.resistance[k]-0.1);if(S.resistance[k]===0)delete S.resistance[k];} }
   S.turn++;
   if(endCheck()){render();return;}
-  // OVERLOAD継続中は予告を維持
   if(!(tele.action==='OVERLOAD' && !S.overloadUsed && S.overloadCharge===1)) S.telegraph=chooseTelegraph();
   else S.telegraph={action:'OVERLOAD',charge:1};
   render(); showTelegraph();
@@ -219,12 +279,11 @@ function finish(win,why){
   S.over=true; const sc=score();
   const rank=!win?'―':sc.total>=900?'S':sc.total>=750?'A':sc.total>=600?'B':sc.total>=450?'C':sc.total>=300?'D':'E';
   log(win?'=== CORE BREAK：GUARDIAN を攻略した ===':'=== MISSION FAILED'+(why?'：'+why:'')+' ===','clear');
-  const r=$('result'); r.style.display='block';
-  r.innerHTML=`<div>${win?'MISSION COMPLETE':'MISSION FAILED'}</div><div class="rank">${win?'RANK '+rank:'FAILED'}</div>
-  <div style="font-size:13px;line-height:1.9">スコア ${sc.total} / 1000（有効性${sc.eff}・無駄打ちの少なさ${sc.cnt}・手数${sc.spd}・状況対応${sc.sit}・被ダメ${sc.dmgTaken}）<br>
-  使用ターン ${S.turn-1} / ${MAXTURN}・総ダメージ ${S.totalDamage}</div>
-  <div style="text-align:left;font-size:12.5px;margin-top:8px">${CLUSTERS.map(l=>'【攻略解説】'+l.name+'：'+l.clusters.map(c=>c.meaning+'（'+c.tactic+'）').join('・')).join('<br>')}</div>
-  <button onclick="newGame()" style="margin-top:10px">もう一度挑戦</button>`;
+  const r=$('result'); r.style.display='flex';
+  r.innerHTML=`<div style="letter-spacing:.3em;color:var(--muted)">${win?'MISSION COMPLETE':'MISSION FAILED'}</div><div class="rank">${win?'RANK '+rank:'FAILED'}</div>
+  <div class="score mono">SCORE ${sc.total} / 1000<br>有効性${sc.eff}・無駄打ちの少なさ${sc.cnt}・手数${sc.spd}・状況対応${sc.sit}・被ダメ${sc.dmgTaken}<br>使用ターン ${S.turn-1} / ${MAXTURN}・総ダメージ ${S.totalDamage}</div>
+  <div class="kaisetsu">${CLUSTERS.map(l=>'【攻略解説】'+l.name+'：'+l.clusters.map(c=>c.meaning+'（'+c.tactic+'）').join('・')).join('<br>')}</div>
+  <button onclick="newGame()" style="margin-top:14px">もう一度挑戦</button>`;
   render();
 }
 $('atkBtn').onclick=playerAttack;
